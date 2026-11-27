@@ -1,0 +1,32 @@
+# Sub-dataset (file-name prefix) -> surface material group.
+#
+# Source: Benz & Rodehorst (2024), OmniCrack30k, CVPR Workshops.
+#   - Sec. 3.1 (pp. 3877-3879): description of each sub-dataset.
+#   - Sec. 5.3 / Table 6 (p. 3883): asphalt = AEL, CFD, CrackLS315, CRKWH100,
+#     GAPS384; ceramic = Ceramic; concrete = S2DS, UAV75; steel = BCL;
+#     stone = Stone331; 'in the wild' = CrSpEE, TopoDS.
+#
+# Deviations from Table 6 (our decisions):
+#   - CRACK500 ("pavement cracks") and CrackTree260 ("all images show asphalt
+#     cracks") added to asphalt; otherwise validation has only 14 asphalt images.
+#   - BCL split by file-name letter: BCL_s = steel (2,036), BCL_c = concrete
+#     and stone (5,769), BCL_f = negatives (3,195). Letter meaning inferred from
+#     the exact match with the counts in Sec. 3.1; not stated by the authors.
+#   - Masonry is not in Table 6; kept as its own group ("mostly brick walls").
+#   - LCW ("almost exclusively ... concrete", in the wild) put in in_the_wild.
+#   - Sub-datasets that mix materials or are collections go to 'mixed'.
+#     DIC is a plastered lab specimen.
+
+groups:
+  concrete: [S2DS, UAV75]
+  asphalt: [AEL, CFD, CRACK500, CrackLS315, CrackTree260, CRKWH100, GAPS384]
+  steel: [BCL_s]
+  masonry: [Masonry]
+  ceramic: [Ceramic]
+  stone: [Stone331]
+  in_the_wild: [LCW, CrSpEE, TopoDS]
+  mixed: [BCL_c, CSSC, DeepCrack, DIC, Khanh11k]
+  negatives: [BCL_f]
+
+# Groups without real cracks: only false positives are meaningful there.
+negative_groups: [negatives]
