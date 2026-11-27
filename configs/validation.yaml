@@ -1,0 +1,36 @@
+# Phase 1: choose one fold of the OmniCrack30k nnU-Net on the validation split.
+# The validation split (3,277 images) was not used to train any fold
+# (dataset.json: numTraining = 22,158 = training split only).
+
+data_root: data/raw/omnicrack30k
+split: validation
+model_dir: models/nnUNetTrainer__nnUNetPlans__2d
+materials: configs/materials.yaml
+
+# Channel order fed to the network. The model was trained on RGB
+# (dataset.json: 0 = Red). Note: the official inference.py converts to RGB,
+# but the official evaluation.py feeds OpenCV's BGR; use "bgr" to replicate it.
+channel_order: rgb
+
+models: [fold_0, fold_1, fold_2, fold_3, fold_4, ensemble]
+
+sample:
+  seed: 42
+  max_per_subset: 100        # null = use every image
+
+tolerance_px: 4              # clIoU tolerance, as in the paper
+
+selection:
+  group: concrete            # krkCMd is concrete
+  metric: iou                # mask IoU (shape + width)
+  candidates_prefix: fold_   # choose among single folds, not the ensemble
+
+outputs:
+  sample_list: results/splits/validation_sample.csv
+  predictions: results/predictions/validation
+  timing: results/metrics/validation_timing.csv
+  per_image: results/metrics/validation_per_image.csv
+  summary: results/metrics/validation_summary.csv
+  tables_dir: results/metrics
+  selection: results/metrics/validation_selection.json
+  figures: figures/validation
