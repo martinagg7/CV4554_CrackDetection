@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crackseg"
+version = "0.1.0"
+description = "Crack segmentation evaluation and calibrated crack-width measurement"
+requires-python = ">=3.10"
+# torch / nnunetv2 / omnicrack30k are installed separately (see environment setup).
+dependencies = [
+    "numpy",
+    "opencv-python",
+    "scikit-image",
+    "pandas",
+    "pyyaml",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
