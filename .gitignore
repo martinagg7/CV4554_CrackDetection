@@ -221,3 +221,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Project: never commit datasets, model weights or archives ---
+models/
+*.pth
+*.zip
+data/*
+!data/README.md
+
+# Model predictions (thousands of masks, regenerable)
+results/predictions/
+
+# Third-party papers (copyright)
+docs/*.pdf
