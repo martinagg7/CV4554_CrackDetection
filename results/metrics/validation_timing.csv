@@ -1,0 +1,6 @@
+model,n_images,seconds,seconds_per_image
+fold_0,154,52.9,0.344
+fold_1,1045,448.4,0.429
+fold_2,1045,448.9,0.43
+fold_3,1045,449.7,0.43
+fold_4,1045,448.6,0.429
