@@ -1,31 +1,36 @@
 # Crack width in concrete, from pixels to micrometres
 
-ECE 4554/5554 Computer Vision project. A pretrained segmentation network tells
-*where* a crack is; this project turns its mask into a crack **width in
-micrometres** and checks it against manual measurements on real concrete
-specimens.
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.11-EE4C2C?logo=pytorch&logoColor=white)
+![nnU-Net](https://img.shields.io/badge/nnU--Net-v2.5.2-2F6DB5)
+![OmniCrack30k](https://img.shields.io/badge/OmniCrack30k-pretrained-6A5ACD)
+![ResNet-18](https://img.shields.io/badge/ResNet--18-torchvision-EE4C2C)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
+![scikit-image](https://img.shields.io/badge/scikit--image-F7931E)
+![SciPy](https://img.shields.io/badge/SciPy-8CAAE6?logo=scipy&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white)
+![pandas](https://img.shields.io/badge/pandas-150458?logo=pandas&logoColor=white)
+![Matplotlib](https://img.shields.io/badge/Matplotlib-11557C)
+![CUDA](https://img.shields.io/badge/CUDA-12.8-76B900?logo=nvidia&logoColor=white)
+![conda](https://img.shields.io/badge/conda-44A833?logo=anaconda&logoColor=white)
 
-| Step | What | Status |
-|---|---|---|
-| Phase 1 | Choose one model (fold) of the pretrained OmniCrack30k nnU-Net | Done: **fold 1** |
-| Phase 2 | Apply it to krkCMd (concrete scans with a known pixel size) | Done: 216 full-size masks |
-| Phase 3 | Measure the width (skeleton + perpendicular) and compare with the operator | In progress |
-| Phase 4 | Synthetic cracks of known width with an ArUco marker | Not started |
-| Extra | Classify the surface material (6 classes) | Done |
+## Overview
 
-## Tools
+ECE 4554/5554 Computer Vision project. A segmentation network tells *where* a
+crack is, in pixels; this project turns that mask into a crack **width in
+micrometres** and checks it against manual measurements on real concrete.
 
-| Tool | Version | Used for |
-|---|---|---|
-| Python | 3.12 | everything |
-| PyTorch / torchvision | 2.11 / 0.26 (CUDA 12.8) | inference and training on GPU (NVIDIA RTX 5060) |
-| nnU-Net v2 | 2.5.2 | segmentation network of OmniCrack30k |
-| [omnicrack30k](https://github.com/ben-z-original/omnicrack30k) | official repo | pretrained weights and inference code |
-| ResNet-18 (torchvision, ImageNet weights) | | material classifier |
-| OpenCV, scikit-image, SciPy | | image resizing, skeletons, distance transforms, line profiles |
-| tifffile | | reading the 6-page krkCMd TIF scans without loading them whole |
-| NumPy, pandas, matplotlib | | tables, metrics, figures |
-| conda | | environment (`environment.yml`) |
+- **Segmentation:** the pretrained nnU-Net of OmniCrack30k; fold 1 was chosen
+  on its validation split with a centreline metric (clIoU4px).
+- **Real concrete:** applied to krkCMd, laboratory scans of self-healing concrete
+  with a known pixel size (3.97 µm) and 19,098 widths measured by an operator.
+  The scans are downscaled x2 for the model (x2 + x4 for very wide cracks) and
+  the masks are brought back to full size; they follow the healing of the
+  cracks stage by stage.
+- **Width measurement:** skeleton + perpendicular width on the masks, compared
+  with the operator and with the dataset's own automatic methods (in progress).
+- **Extra:** a ResNet-18 that classifies the surface material (6 classes), so
+  that severity thresholds can depend on the material.
 
 ## Datasets
 
@@ -66,7 +71,7 @@ Only the crack changes between stages: it narrows and fills with white crystals.
 
 Download and folder layout: see [data/README.md](data/README.md).
 
-## Phase 1: choosing the model
+## Choosing the segmentation model
 
 Each fold was run on a fixed sample of the OmniCrack30k validation split (up to
 100 images per sub-dataset, 1,045 images, never used to train any fold).
@@ -87,7 +92,7 @@ clIoU4px per material (%):
 **Fold 1** was chosen: best on concrete (the material of krkCMd), by a small
 margin, and clearly best on the mean across materials.
 
-## Phase 2: the model on krkCMd
+## Applying the model to krkCMd
 
 ### The zoom problem
 
@@ -200,7 +205,7 @@ it only saw in asphalt. Details: `results/material/`, `results/krkcmd/material_s
 
 ```
 src/crackseg/      reusable code: data, model wrapper, metrics, plots, krkcmd.py, material/
-scripts/           runnable steps: 01-05 phase 1, m01-m04 classifier, k01-k07 krkCMd
+scripts/           runnable steps: 01-05 model choice, m01-m04 classifier, k01-k07 krkCMd
 configs/           paths and parameters (YAML)
 results/           metrics CSVs; predictions/ keeps only the final krkCMd masks
 figures/           figures for the report (krkCMd inspection figures NOT versioned)
@@ -222,43 +227,3 @@ pip install -e .                           # this project (package crackseg)
 See the comments in `environment.yml` (GPU / PyTorch notes). The weights are not
 in git: the nnU-Net weights come from the official repo; the two final models
 are shared as `final_models/` (see its README).
-
-## How to run
-
-### Phase 1: fold selection on OmniCrack30k validation (`configs/validation.yaml`)
-
-```bash
-python scripts/01_sample_validation.py   # fixed image list (seed 42, ≤100 per subset)
-python scripts/02_predict.py             # masks for fold_0..fold_4 (GPU)
-python scripts/03_evaluate.py            # TP/FP/FN per image vs annotations and centerlines
-python scripts/04_summarize.py           # clIoU4px / clPrecision / clRecall per material and subset
-python scripts/05_make_figures.py --model fold_1   # original | authors' mask | our mask
-```
-
-### Phase 2: krkCMd (`configs/krkcmd.yaml`)
-
-```bash
-python scripts/k01_build_points.py       # join krkCMd_table.csv with the ROI lines -> results/krkcmd/points.csv
-python scripts/k02_scale_test.py         # segment a sample at x1..x4, read widths on the operator lines
-python scripts/k03_choose_scale.py       # compare scales vs MANwidth (calibration vs test series) -> x2
-python scripts/k04_predict_masks.py      # 216 full-size masks at x2 -> results/predictions/krkcmd/
-python scripts/k04_predict_masks.py --scale 4 --out results/predictions/krkcmd_x4
-python scripts/k07_combine_scales.py               # choose T for x2 + x4 on the calibration series
-python scripts/k07_combine_scales.py --write 300   # -> results/predictions/krkcmd_combined/
-python scripts/k06_mask_figures.py       # original | mask | painted crack, per scan and stage
-python scripts/k05_material.py           # material classifier on the krkCMd scans
-```
-
-Width read-outs in k02, k03 and k07 are a provisional check of the masks; the
-width measurement itself is phase 3.
-
-### Extra: material classifier (`configs/material.yaml`)
-
-```bash
-python scripts/m01_build_split.py                            # train/val/test + GAPS384 holdout
-python scripts/m02_train.py --regime head --color gray       # only the last layer
-python scripts/m02_train.py --regime finetune --color gray   # whole network
-python scripts/m03_evaluate.py --run head_gray               # per-class accuracy, F1, confusion matrix
-python scripts/m03_evaluate.py --run finetune_gray
-python scripts/m04_compare.py                                # all runs side by side
-```

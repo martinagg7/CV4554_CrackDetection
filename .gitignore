@@ -224,6 +224,7 @@ __marimo__/
 
 # --- Project: never commit datasets, model weights or archives ---
 models/
+final_models/
 *.pth
 *.zip
 data/*
