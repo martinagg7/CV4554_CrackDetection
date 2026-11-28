@@ -1,0 +1,5 @@
+estimate_bin,n_calibration,scale
+0,50,w_x4
+0-100,26,w_x1
+100-250,50,w_x2
+>250,34,w_x2

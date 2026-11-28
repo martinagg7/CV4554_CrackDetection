@@ -1,0 +1,17 @@
+split,method,mean_bin_mae,mean_abs_bias,mean_bin_mae_cracked
+calibration,aed_um,29.6,29.4,33.4
+calibration,dlm_um,12.5,6.8,14.7
+calibration,w_adaptive,29.1,18.3,32.4
+calibration,w_fused,49.3,32.9,53.4
+calibration,w_x1,81.3,71.2,102.1
+calibration,w_x2,35.2,19.3,41.1
+calibration,w_x3,39.4,21.6,44.5
+calibration,w_x4,46.9,33.3,51.2
+test,aed_um,44.4,43.6,51.5
+test,dlm_um,22.0,11.6,23.3
+test,w_adaptive,60.6,50.2,59.7
+test,w_fused,90.8,85.0,90.7
+test,w_x1,116.7,85.5,140.6
+test,w_x2,63.3,45.2,63.7
+test,w_x3,70.9,40.8,72.3
+test,w_x4,86.0,59.5,85.4

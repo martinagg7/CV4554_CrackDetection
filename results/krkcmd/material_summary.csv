@@ -1,0 +1,5 @@
+view,field_of_view_mm,n_tiles,n_images,tiles_asphalt,tiles_concrete,tiles_steel,tiles_masonry,tiles_stone,tiles_ceramic,images_asphalt,images_concrete,images_steel,images_masonry,images_stone,images_ceramic
+whole,37.5 x 25.0,36,36,0.25,0.639,0.0,0.056,0.028,0.028,0.25,0.639,0.0,0.056,0.028,0.028
+tile_512,2.0,7776,36,0.0,0.293,0.237,0.437,0.012,0.021,0.0,0.417,0.167,0.417,0.0,0.0
+tile_1024,4.1,1944,36,0.0,0.614,0.05,0.173,0.158,0.006,0.0,0.917,0.0,0.028,0.056,0.0
+tile_2048,8.1,432,36,0.012,0.595,0.007,0.139,0.236,0.012,0.0,0.806,0.0,0.056,0.139,0.0
