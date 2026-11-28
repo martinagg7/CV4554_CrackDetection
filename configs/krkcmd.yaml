@@ -1,0 +1,33 @@
+# krkCMd: apply the chosen OmniCrack30k fold and choose the image scale.
+data_root: data/raw/krkcmd
+model_dir: models/nnUNetTrainer__nnUNetPlans__2d
+model: fold_1                      # chosen manually from results/metrics (phase 1)
+
+# Scale test: each crop is downscaled by these factors before segmentation,
+# the crack probability is upsampled back and the width is read along the
+# operator's line at full resolution (3.96875 um / px).
+scales: [1, 2, 3, 4]
+crop_px: 1024                      # crop side at full resolution, centred on the line
+threshold: 0.5                     # crack probability -> crack
+
+# Calibration and test use DIFFERENT series: the same crack appears in all
+# 6 stages, so splitting by stage would leak.
+calibration_series: [CMd_0.28_2mths, CMd_0.23_20mths]
+test_series: [CMd_0.23_2mths, CMd_0.28_20mths]
+sample:
+  seed: 42
+  per_bin: 40                      # (point, stage) pairs per width bin and split
+  bins_um: [0, 100, 250]           # 0 = healed/no crack; (0,100]; (100,250]; >250
+
+# Chosen with k03_choose_scale.py (lowest error vs MANwidth among fixed
+# scales; the adaptive rule was only ~3 um better on the test series).
+mask_scale: 2
+
+outputs:
+  masks: results/predictions/krkcmd
+  masks_timing: results/krkcmd/masks_timing.csv
+  points: results/krkcmd/points.csv
+  scale_sample: results/krkcmd/scale_sample.csv
+  scale_widths: results/krkcmd/scale_widths.csv
+  tables_dir: results/krkcmd
+  figures: figures/krkcmd
