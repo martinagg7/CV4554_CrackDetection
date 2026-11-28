@@ -1,7 +1,6 @@
 """OmniCrack30k file handling: subsets, materials, images and masks.
 
 Conventions
------------
 - Reference masks in OmniCrack30k (annotations/ and centerlines/) store the
   crack as 0 (black) and the background as 255 (white).
 - Inside this package every mask is a boolean array with True = crack.
@@ -83,10 +82,17 @@ def read_mask(path) -> np.ndarray:
 
 
 def write_mask(path, mask: np.ndarray) -> None:
+    """Write a bool mask as PNG (crack = 255).
+
+    Written to a temporary file and renamed, so an interrupted run never
+    leaves a half-written mask under the final name.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    if not cv2.imwrite(str(path), mask.astype(np.uint8) * 255):
+    tmp = path.with_name(f".tmp_{path.name}")
+    if not cv2.imwrite(str(tmp), mask.astype(np.uint8) * 255):
         raise IOError(f"Cannot write mask: {path}")
+    tmp.replace(path)
 
 
 def resize_mask(mask: np.ndarray, shape) -> np.ndarray:
