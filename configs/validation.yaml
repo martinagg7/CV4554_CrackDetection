@@ -12,7 +12,9 @@ materials: configs/materials.yaml
 # but the official evaluation.py feeds OpenCV's BGR; use "bgr" to replicate it.
 channel_order: rgb
 
-models: [fold_0, fold_1, fold_2, fold_3, fold_4, ensemble]
+# Single folds only. Add `ensemble` (all 5 folds averaged, ~5x slower) if a
+# reference for the loss of using one fold is needed.
+models: [fold_0, fold_1, fold_2, fold_3, fold_4]
 
 sample:
   seed: 42
@@ -20,10 +22,11 @@ sample:
 
 tolerance_px: 4              # clIoU tolerance, as in the paper
 
-selection:
-  group: concrete            # krkCMd is concrete
-  metric: iou                # mask IoU (shape + width)
-  candidates_prefix: fold_   # choose among single folds, not the ensemble
+# Main metrics are centerline-based (independent of annotation thickness,
+# which ranges from ~1 px in UAV75/TopoDS/CrackTree260 to ~25 px in CRACK500).
+# Crack width is validated later on krkCMd, not here.
+# The fold is chosen manually from the tables of step 04; step 05 then makes
+# figures for the chosen fold (--model).
 
 outputs:
   sample_list: results/splits/validation_sample.csv
@@ -32,5 +35,4 @@ outputs:
   per_image: results/metrics/validation_per_image.csv
   summary: results/metrics/validation_summary.csv
   tables_dir: results/metrics
-  selection: results/metrics/validation_selection.json
   figures: figures/validation

@@ -1,17 +1,22 @@
-"""Step 04: metrics per material and subset, and fold selection.
+"""Step 04: metrics per material and subset for every model.
+
+Main metrics (centerline-based, independent of annotation thickness):
+clIoU4px, clPrecision, clRecall. Mask metrics (IoU, precision, recall, Dice)
+are kept as informative only.
 
 Counts are summed within each group before computing the metrics (pooled).
 `macro_mean` is the unweighted mean over the material groups that contain
 cracks (negative groups excluded).
 
+The fold is NOT chosen here: these tables are the input for a manual choice.
+
 Outputs (results/metrics/):
 - validation_summary.csv              long table: model x level x group
 - validation_<metric>_by_material.csv one table per metric: models x materials
-- validation_selection.json           chosen fold and the evidence for it
+- validation_<metric>_by_subset.csv   one table per metric: models x subsets
 """
 
 import argparse
-import json
 import math
 
 import pandas as pd
@@ -20,8 +25,10 @@ from crackseg.config import load_config, resolve
 from crackseg.metrics import metrics_from_counts
 
 COUNTS = ["n_pixels", "mask_tp", "mask_fp", "mask_fn", "cl_tp", "cl_fp", "cl_fn"]
-METRICS = ["iou", "precision", "recall", "dice", "cliou4px", "fp_rate"]
-CRACK_METRICS = ["iou", "precision", "recall", "dice", "cliou4px"]
+MAIN_METRICS = ["cliou4px", "cl_precision", "cl_recall"]
+INFO_METRICS = ["iou", "precision", "recall", "dice"]
+CRACK_METRICS = MAIN_METRICS + INFO_METRICS
+ALL_METRICS = CRACK_METRICS + ["fp_rate"]
 
 
 def group_rows(df, level, column):
@@ -32,6 +39,14 @@ def group_rows(df, level, column):
     return rows
 
 
+def wide_table(summary, levels, metric, columns):
+    sub = summary[summary.level.isin(levels)]
+    table = sub.pivot_table(index="model", columns="group", values=metric,
+                            observed=True, dropna=False)
+    cols = [c for c in columns if c in table.columns]
+    return (100 * table[cols]).round(2 if metric == "fp_rate" else 1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="configs/validation.yaml")
@@ -40,89 +55,64 @@ def main():
     cfg = load_config(args.config)
     mat_cfg = load_config(cfg["materials"])
     material_order = list(mat_cfg["groups"])
+    subset_order = [s for subsets in mat_cfg["groups"].values() for s in subsets]
     negative = set(mat_cfg.get("negative_groups", []))
+    negative_subsets = {s for g in negative for s in mat_cfg["groups"][g]}
     out_dir = resolve(cfg["outputs"]["tables_dir"])
 
     df = pd.read_csv(resolve(cfg["outputs"]["per_image"]))
     models = [m for m in cfg["models"] if m in set(df["model"])]
 
-    rows = group_rows(df, "material", "material") + group_rows(df, "subset", "subset")
-    summary = pd.DataFrame(rows)
+    summary = pd.DataFrame(group_rows(df, "material", "material")
+                           + group_rows(df, "subset", "subset"))
+
+    # Crack metrics are meaningless on negatives (no real crack).
+    summary.loc[summary.group.isin(negative | negative_subsets), CRACK_METRICS] = math.nan
 
     # Unweighted mean over material groups with cracks.
+    macro_rows = []
     for model in models:
         mats = summary[(summary.model == model) & (summary.level == "material")
                        & ~summary.group.isin(negative)]
         macro = {"model": model, "level": "overall", "group": "macro_mean",
-                 "n_images": int(mats.n_images.sum())}
+                 "n_images": int(mats.n_images.sum()), "fp_rate": math.nan}
         macro.update({m: mats[m].mean() for m in CRACK_METRICS})
-        macro["fp_rate"] = math.nan
-        summary = pd.concat([summary, pd.DataFrame([macro])], ignore_index=True)
+        macro_rows.append(macro)
+    summary = pd.concat([summary, pd.DataFrame(macro_rows)], ignore_index=True)
 
-    # Crack metrics are meaningless on negatives (no real crack).
-    summary.loc[summary.group.isin(negative), CRACK_METRICS] = math.nan
-
+    summary = summary[["model", "level", "group", "n_images"] + ALL_METRICS]
     summary["model"] = pd.Categorical(summary["model"], models, ordered=True)
     summary = summary.sort_values(["model", "level", "group"]).reset_index(drop=True)
     summary.round(4).to_csv(resolve(cfg["outputs"]["summary"]), index=False)
 
-    # Wide tables: models x materials (+ macro_mean), one per metric.
-    mats_present = [m for m in material_order if m in set(summary.group)]
-    for metric in METRICS:
-        sub = summary[summary.level.isin(["material", "overall"])]
-        table = sub.pivot_table(index="model", columns="group", values=metric,
-                                observed=True, dropna=False)
-        cols = [c for c in mats_present + ["macro_mean"] if c in table.columns]
-        table = (100 * table[cols]).round(2 if metric == "fp_rate" else 1)
-        table.to_csv(out_dir / f"validation_{metric}_by_material.csv")
-        if metric in ("iou", "precision", "recall", "cliou4px"):
+    for metric in ALL_METRICS:
+        by_mat = wide_table(summary, ["material", "overall"], metric,
+                            material_order + ["macro_mean"])
+        by_mat.to_csv(out_dir / f"validation_{metric}_by_material.csv")
+        wide_table(summary, ["subset"], metric, subset_order).to_csv(
+            out_dir / f"validation_{metric}_by_subset.csv")
+        if metric in MAIN_METRICS:
             print(f"\n{metric} (%) by material")
-            print(table.to_string())
+            print(by_mat.to_string())
 
-    # Fold selection.
-    sel = cfg["selection"]
-    cand = summary[(summary.level == "material") & (summary.group == sel["group"])
-                   & summary.model.astype(str).str.startswith(sel["candidates_prefix"])]
-    cand = cand.sort_values(sel["metric"], ascending=False)
-    if cand.empty:
-        raise SystemExit(f"No candidates for group {sel['group']!r}")
-    best = cand.iloc[0]
-    second = cand.iloc[1] if len(cand) > 1 else None
-    margin = best[sel["metric"]] - second[sel["metric"]] if second is not None else math.nan
+    # Images per material, to judge how reliable each column is.
+    counts = summary[(summary.level == "material") & (summary.model == models[0])]
+    print("\nImages per material:",
+          ", ".join(f"{r.group} {r.n_images}" for r in counts.itertuples()))
 
-    ens = summary[(summary.model == "ensemble") & (summary.level == "material")
-                  & (summary.group == sel["group"])]
-    result = {
-        "chosen_model": str(best.model),
-        "group": sel["group"], "metric": sel["metric"],
-        "value": round(float(best[sel["metric"]]), 4),
-        "precision": round(float(best.precision), 4),
-        "recall": round(float(best.recall), 4),
-        "n_images": int(best.n_images),
-        "runner_up": None if second is None else str(second.model),
-        "margin": None if second is None else round(float(margin), 4),
-        "ensemble_value": None if ens.empty else round(float(ens.iloc[0][sel["metric"]]), 4),
-        "ranking": [{"model": str(r.model), sel["metric"]: round(float(r[sel["metric"]]), 4)}
-                    for r in cand.itertuples()],
-    }
-    with open(resolve(cfg["outputs"]["selection"]), "w", encoding="utf-8") as f:
-        json.dump(result, f, indent=2)
+    # Rankings as decision aid (no automatic choice).
+    folds = [m for m in models if m.startswith("fold_")]
+    for group, level in (("concrete", "material"), ("macro_mean", "overall")):
+        sub = summary[(summary.level == level) & (summary.group == group)
+                      & summary.model.isin(folds)].sort_values("cliou4px", ascending=False)
+        if sub.empty:
+            continue
+        print(f"\nFolds ranked by cliou4px on {group}:")
+        for r in sub.itertuples():
+            print(f"  {r.model:8s} clIoU {100 * r.cliou4px:5.1f}   "
+                  f"clPrecision {100 * r.cl_precision:5.1f}   clRecall {100 * r.cl_recall:5.1f}")
 
-    print(f"\nSelection on {sel['group']} / {sel['metric']} ({result['n_images']} images):")
-    for r in result["ranking"]:
-        print(f"  {r['model']:8s} {100 * r[sel['metric']]:.1f}")
-    print(f"-> chosen: {result['chosen_model']}  "
-          f"(precision {100 * result['precision']:.1f}, recall {100 * result['recall']:.1f})")
-    if result["ensemble_value"] is not None:
-        print(f"   ensemble reference: {100 * result['ensemble_value']:.1f}")
-    if second is not None and margin < 0.02:
-        print(f"   WARNING: margin to {result['runner_up']} is {100 * margin:.1f} points; "
-              "may be noise with this few images.")
-    bias = result["precision"] - result["recall"]
-    if bias > 0.05:
-        print("   Bias: precision >> recall -> masks too thin, widths likely underestimated.")
-    elif bias < -0.05:
-        print("   Bias: recall >> precision -> masks too thick, widths likely overestimated.")
+    print(f"\nTables written to {out_dir}")
 
 
 if __name__ == "__main__":
