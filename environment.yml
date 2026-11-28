@@ -1,0 +1,45 @@
+# Conda environment for CV4554_CrackDetection (tested on NVIDIA RTX 5060, Linux).
+#
+# Create (from the repository root):
+#   conda env create -f environment.yml
+#   conda activate crack-detection
+# Then install the official OmniCrack30k code WITHOUT its dependencies
+# (its requirements.txt pins torchvision 0.21 / torch 2.6, which have no
+# support for Blackwell GPUs such as the RTX 5060):
+#   git clone https://github.com/ben-z-original/omnicrack30k.git ../omnicrack30k
+#   pip install --no-deps -e ../omnicrack30k
+# Check the GPU:
+#   python -c "import torch; print(torch.cuda.is_available())"   # must print True
+#
+# Note: if this environment is CLONED with `conda create --clone`, two large
+# NVIDIA libraries may not be copied (libcusparseLt.so.0, libnccl.so.2) and
+# `import torch` fails. Fix:
+#   pip install --force-reinstall --no-deps nvidia-cusparselt-cu12==0.7.1 nvidia-nccl-cu12==2.28.9
+
+name: crack-detection
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      # PyTorch with CUDA 12.8 (required for sm_120 / RTX 50xx GPUs)
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch==2.11.0+cu128
+      - torchvision==0.26.0+cu128
+      # nnU-Net version used by OmniCrack30k
+      - nnunetv2 @ git+https://github.com/MIC-DKFZ/nnUNet.git@v2.5.2
+      # imported by the official omnicrack30k inference.py
+      - gdown==6.5.2
+      - gradio==6.32.0
+      # project code
+      - numpy==2.4.4
+      - opencv-python==5.1.0.95
+      - scikit-image==0.26.0
+      - scikit-learn==1.9.1
+      - pandas==3.1.1
+      - pyyaml==6.0.4
+      - tqdm==4.70.1
+      - matplotlib==3.11.2
+      - pillow==12.2.0
+      - pytest==9.2.0
