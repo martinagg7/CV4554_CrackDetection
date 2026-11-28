@@ -1,0 +1,42 @@
+{
+  "run": "head_gray",
+  "regime": "head",
+  "color": "gray",
+  "epochs": 20,
+  "classes": [
+    "asphalt",
+    "concrete",
+    "steel",
+    "masonry",
+    "stone",
+    "ceramic"
+  ],
+  "n_train": 1730,
+  "n_val": 371,
+  "train": {
+    "samples_per_epoch": 3000,
+    "batch_size": 64,
+    "num_workers": 6,
+    "weight_decay": 0.0001,
+    "head": {
+      "epochs": 20,
+      "lr": 0.001
+    },
+    "finetune": {
+      "epochs": 30,
+      "lr": 0.0001,
+      "head_lr_factor": 10
+    },
+    "patience": 6
+  },
+  "split": {
+    "seed": 42,
+    "max_per_class": 600,
+    "train": 0.7,
+    "val": 0.15,
+    "holdout_sources": [
+      "GAPS384"
+    ]
+  },
+  "device": "cuda"
+}

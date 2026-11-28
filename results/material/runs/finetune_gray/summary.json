@@ -1,0 +1,38 @@
+{
+  "run": "finetune_gray",
+  "regime": "finetune",
+  "color": "gray",
+  "best_epoch": 12,
+  "val_macro_f1": 0.9845,
+  "test_accuracy": 0.9838,
+  "test_macro_f1": 0.9783,
+  "test_per_class_accuracy": {
+    "asphalt": 0.9667,
+    "concrete": 0.9889,
+    "steel": 1.0,
+    "masonry": 0.9722,
+    "stone": 1.0,
+    "ceramic": 0.9333
+  },
+  "test_per_class_f1": {
+    "asphalt": 0.9831,
+    "concrete": 0.9674,
+    "steel": 1.0,
+    "masonry": 0.9859,
+    "stone": 1.0,
+    "ceramic": 0.9333
+  },
+  "holdout": {
+    "GAPS384": {
+      "true_class": "asphalt",
+      "n_images": 384,
+      "accuracy": 0.9375,
+      "predicted_as": {
+        "asphalt": 360,
+        "concrete": 17,
+        "masonry": 5,
+        "stone": 2
+      }
+    }
+  }
+}

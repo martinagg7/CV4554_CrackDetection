@@ -1,0 +1,7 @@
+class,support,accuracy,precision,f1
+asphalt,90,0.9667,1.0,0.9831
+concrete,90,0.9889,0.9468,0.9674
+steel,90,1.0,1.0,1.0
+masonry,36,0.9722,1.0,0.9859
+stone,49,1.0,1.0,1.0
+ceramic,15,0.9333,0.9333,0.9333

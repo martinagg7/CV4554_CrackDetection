@@ -1,0 +1,7 @@
+true \ predicted,asphalt,concrete,steel,masonry,stone,ceramic
+asphalt,0.9667,0.0333,0.0,0.0,0.0,0.0
+concrete,0.0,0.9889,0.0,0.0,0.0,0.0111
+steel,0.0,0.0,1.0,0.0,0.0,0.0
+masonry,0.0,0.0278,0.0,0.9722,0.0,0.0
+stone,0.0,0.0,0.0,0.0,1.0,0.0
+ceramic,0.0,0.0667,0.0,0.0,0.0,0.9333
