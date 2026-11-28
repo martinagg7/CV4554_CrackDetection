@@ -1,50 +1,49 @@
-"""Step 05: TP/FP/FN overlay figures for one model.
+"""Step 05: comparison figures for the chosen model.
 
-For every subset, picks the worst, median and best image by mask IoU (images
-with a real crack only) and saves [original | overlay] with the metrics in the
-header to figures/validation/<model>/.
-By default the model chosen in step 04 is used.
+For every subset, picks the worst, median and best image by clIoU4px (images
+with a real crack only) and saves [original | authors' annotation | our
+prediction] with the metrics in the header to figures/validation/<model>/.
+
+Run it after choosing the fold from the tables of step 04, e.g.:
+    python scripts/05_make_figures.py --model fold_2
 """
 
 import argparse
-import json
 
 import pandas as pd
 
 from crackseg.config import load_config, resolve
 from crackseg.data import read_image, read_mask, read_reference, resize_mask
 from crackseg.metrics import metrics_from_counts
-from crackseg.visualize import comparison_panel, save_rgb
+from crackseg.visualize import save_rgb, triptych
 
 COUNTS = ["n_pixels", "mask_tp", "mask_fp", "mask_fn", "cl_tp", "cl_fp", "cl_fn"]
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", default="configs/validation.yaml")
-    parser.add_argument("--model", default=None, help="Default: chosen model from step 04")
+    parser.add_argument("--model", required=True, help="Chosen model, e.g. fold_2")
     parser.add_argument("--subsets", nargs="+", default=None, help="Default: all subsets")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
-    model = args.model
-    if model is None:
-        with open(resolve(cfg["outputs"]["selection"]), encoding="utf-8") as f:
-            model = json.load(f)["chosen_model"]
-
     df = pd.read_csv(resolve(cfg["outputs"]["per_image"]))
-    df = df[(df.model == model) & (df.mask_tp + df.mask_fn > 0)].copy()
+    if args.model not in set(df.model):
+        raise SystemExit(f"No results for {args.model!r}; available: {sorted(set(df.model))}")
+    df = df[(df.model == args.model) & (df.cl_tp + df.cl_fn > 0)].copy()
     if args.subsets:
         df = df[df.subset.isin(args.subsets)]
-    df["iou"] = [metrics_from_counts(r)["iou"] for r in df[COUNTS].to_dict("records")]
+    df["cliou4px"] = [metrics_from_counts(r)["cliou4px"] for r in df[COUNTS].to_dict("records")]
 
     root = resolve(cfg["data_root"])
     split = cfg["split"]
-    out_dir = resolve(cfg["outputs"]["figures"]) / model
-    pred_dir = resolve(cfg["outputs"]["predictions"]) / model
+    out_dir = resolve(cfg["outputs"]["figures"]) / args.model
+    pred_dir = resolve(cfg["outputs"]["predictions"]) / args.model
 
     for subset, g in df.groupby("subset"):
-        g = g.sort_values("iou").reset_index(drop=True)
+        g = g.sort_values("cliou4px").reset_index(drop=True)
         picks = {"worst": 0, "median": len(g) // 2, "best": len(g) - 1}
         for label, idx in picks.items():
             if label != "worst" and idx == 0:
@@ -52,19 +51,17 @@ def main():
             row = g.iloc[idx]
             name = row["image"]
             image = read_image(root / "images" / split / name, "rgb")
-            ref = read_reference(root / "annotations" / split / name)
-            pred = resize_mask(read_mask(pred_dir / name), ref.shape)
-            if image.shape[:2] != ref.shape:
-                ref = resize_mask(ref, image.shape[:2])
-                pred = resize_mask(pred, image.shape[:2])
+            shape = image.shape[:2]
+            ref = resize_mask(read_reference(root / "annotations" / split / name), shape)
+            pred = resize_mask(read_mask(pred_dir / name), shape)
             m = metrics_from_counts(row[COUNTS])
             lines = [
-                f"{subset} ({row['material']}) | {name} | {model} | {label}",
-                f"IoU {100 * m['iou']:.1f}%   Precision {100 * m['precision']:.1f}%   "
-                f"Recall {100 * m['recall']:.1f}%   clIoU4px {100 * m['cliou4px']:.1f}%",
+                f"{subset} ({row['material']}) | {name} | {args.model} | {label}",
+                f"clIoU4px {100 * m['cliou4px']:.1f}%   clPrecision {100 * m['cl_precision']:.1f}%   "
+                f"clRecall {100 * m['cl_recall']:.1f}%",
             ]
             out = out_dir / f"{subset}_{label}_{name}"
-            save_rgb(out, comparison_panel(image, pred, ref, lines))
+            save_rgb(out, triptych(image, ref, pred, lines))
             print(out)
 
 
