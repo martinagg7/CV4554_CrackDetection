@@ -1,0 +1,56 @@
+# Optional extra: surface-material classifier (ResNet-18, transfer learning).
+#
+# Images come from OmniCrack30k (all three original splits pooled). This is a
+# different model from the nnU-Net, so re-splitting the OmniCrack30k test images
+# here does not affect the segmentation evaluation.
+# Class -> sources follows Benz & Rodehorst (2024), Sec. 3.1 and Table 6;
+# see configs/materials.yaml for the reasoning. Mixed / in-the-wild /
+# negative sub-datasets are excluded.
+
+data_root: data/raw/omnicrack30k
+source_splits: [training, validation, test]
+
+classes:
+  asphalt: [AEL, CFD, CRACK500, CrackLS315, CrackTree260, CRKWH100, GAPS384]
+  concrete: [S2DS, UAV75]
+  steel: [BCL_s]
+  masonry: [Masonry]
+  stone: [Stone331]
+  ceramic: [Ceramic]
+
+split:
+  seed: 42
+  max_per_class: 600        # caps large classes (steel 2,036, asphalt ~1,350)
+  train: 0.70
+  val: 0.15                 # test = the rest (0.15)
+  # Leave-one-dataset-out: these sources are never used for training; all their
+  # images form the 'holdout' set. If asphalt images from an unseen dataset are
+  # still classified as asphalt, the model learned the material, not the dataset.
+  holdout_sources: [GAPS384]
+
+image:
+  crop: 224                 # ResNet input size
+
+train:
+  samples_per_epoch: 3000   # balanced sampler: same expected count per class
+  batch_size: 64
+  num_workers: 6
+  weight_decay: 0.0001
+  # Regime 'head': only the new last layer is trained (backbone frozen).
+  head:
+    epochs: 20
+    lr: 0.001
+  # Regime 'finetune': the whole network is trained; the new last layer
+  # uses lr x head_lr_factor.
+  finetune:
+    epochs: 30
+    lr: 0.0001
+    head_lr_factor: 10
+  patience: 6               # early stopping on validation macro-F1
+
+outputs:
+  split_csv: results/material/split.csv
+  runs_dir: results/material/runs          # metrics per run (versioned)
+  comparison: results/material/comparison.csv
+  weights_dir: models/material             # trained weights (NOT versioned)
+  figures: figures/material
