@@ -1,0 +1,49 @@
+# Crack severity from width and surface material.
+# Thresholds: team table of 2026-12-02. Upper bounds are INCLUSIVE:
+#   w <= t1 -> labels[0];  t1 < w <= t2 -> labels[1];  w > t2 -> labels[2]
+placeholder: false
+
+# local:     each stretch of crack is graded by its local width (median over a
+#            window of `local_window_mm` along the crack); a crack takes the
+#            level of its worst stretch.
+# per_crack: one level per connected crack from `statistic` of its widths.
+grading: local
+local_window_mm: 0.5
+
+# Only for grading: per_crack.   max | p95 | median | mean
+statistic: p95
+
+# A crack shorter than this (mm) is not graded (noise, pores).
+min_length_mm: 1.0
+
+# Order from least to most severe (used for the worst crack of an image).
+severity_order: [minor, moderate, severe, evaluation_required]
+
+materials:
+  asphalt:
+    thresholds_mm: [6.0, 19.0]
+    labels: [minor, moderate, severe]
+  concrete:
+    thresholds_mm: [0.3, 0.6]
+    labels: [minor, moderate, severe]
+  steel:                               # any crack: evaluation required
+    thresholds_mm: []
+    labels: [evaluation_required]
+  masonry:
+    thresholds_mm: [5.0, 15.0]
+    labels: [minor, moderate, severe]
+  stone:
+    thresholds_mm: [1.0, 5.0]
+    labels: [minor, moderate, severe]
+  ceramic:
+    thresholds_mm: [0.2, 1.0]
+    labels: [minor, moderate, severe]
+
+# Material 'uncertain' (low classifier confidence) or not listed above:
+#   conservative -> for each boundary, the LOWEST threshold among the materials
+#                   with the 3-level scale (steel excluded): [0.2, 0.6] mm
+#   <material>   -> use that material's thresholds
+fallback: conservative
+
+# Classifier confidence below this -> material 'uncertain'.
+min_material_confidence: 0.5
