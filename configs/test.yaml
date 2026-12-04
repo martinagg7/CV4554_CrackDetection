@@ -1,0 +1,32 @@
+# Final numbers of the chosen model on the OmniCrack30k TEST split.
+# The fold was chosen on validation (configs/validation.yaml); the test split
+# is used only here, once, with the chosen fold (+ the ensemble as reference).
+# Same scripts:  01_sample_validation.py -> 02_predict.py -> 03_evaluate.py
+#                -> 04_summarize.py -> 05_make_figures.py --model fold_1
+#                -> 06_width_agreement.py           (all with --config configs/test.yaml)
+
+data_root: data/raw/omnicrack30k
+split: test
+model_dir: models/nnUNetTrainer__nnUNetPlans__2d
+materials: configs/materials.yaml
+channel_order: rgb
+
+# fold_1 = the chosen model. `ensemble` (5 folds, ~5x slower) is optional:
+#   python scripts/02_predict.py --config configs/test.yaml --models fold_1
+models: [fold_1, ensemble]
+
+sample:
+  seed: 42
+  max_per_subset: null       # every test image (4,582)
+
+tolerance_px: 4
+
+outputs:
+  sample_list: results/splits/test_all.csv
+  predictions: results/predictions/test
+  timing: results/metrics/test_timing.csv
+  per_image: results/metrics/test_per_image.csv
+  summary: results/metrics/test_summary.csv
+  tables_dir: results/metrics
+  figures: figures/test
+  width_agreement: results/metrics/test_width_agreement.csv

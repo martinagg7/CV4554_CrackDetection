@@ -40,6 +40,9 @@ class CrackSegmenter:
         self.folds = tuple(folds)
         self._model = OmniCrack30kModel(planpath=model_dir, folds=self.folds,
                                         allow_tqdm=False)
+        # Keep the sliding-window aggregation on the CPU: same result, much less
+        # GPU memory (large images otherwise spill into shared memory and stall).
+        self._model.predictor.perform_everything_on_device = False
 
     def predict(self, image: np.ndarray) -> tuple:
         """Segment one HxWx3 uint8 image.
