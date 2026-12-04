@@ -27,8 +27,9 @@ micrometres** and checks it against manual measurements on real concrete.
   The scans are downscaled x2 for the model (x2 + x4 for very wide cracks) and
   the masks are brought back to full size; they follow the healing of the
   cracks stage by stage.
-- **Width measurement:** skeleton + perpendicular width on the masks, compared
-  with the operator and with the dataset's own automatic methods (in progress).
+- **Width measurement:** skeleton + perpendicular sub-pixel width on the masks,
+  fully automatic (63 µm mean error against the operator on the test series),
+  and severity graded by local width.
 - **Extra:** a ResNet-18 that classifies the surface material (6 classes), so
   that severity thresholds can depend on the material.
 
@@ -156,33 +157,56 @@ by the operator's line × 3.97 µm).
 
 ![Mean width per stage](figures/readme/healing_width.png)
 
-Mean width as % of stage 1, per series (median of its scans):
-
-| Series (scans) | Method | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 |
-|---|---|---|---|---|---|---|---|
-| CMd_0.23_2mths (8) | Operator | 100 | 82 | 81 | 71 | 70 | 74 |
-| | Model x2 | 100 | 63 | 63 | 61 | 60 | 58 |
-| | Model x2 + x4 | 100 | 69 | 66 | 71 | 69 | 68 |
-| CMd_0.23_20mths (8) | Operator | 100 | 94 | 79 | 69 | 74 | 73 |
-| | Model x2 | 100 | 88 | 78 | 64 | 60 | 65 |
-| | Model x2 + x4 | 100 | 91 | 78 | 60 | 52 | 64 |
-| CMd_0.28_2mths (16) | Operator | 100 | 55 | 43 | 49 | 35 | 45 |
-| | Model x2 | 100 | 42 | 39 | 37 | 32 | 36 |
-| | Model x2 + x4 | 100 | 45 | 39 | 41 | 39 | 41 |
-| CMd_0.28_20mths (4) | Operator | 100 | 86 | 87 | 85 | 87 | 85 |
-| | Model x2 | 100 | 100 | 98 | 96 | 94 | 89 |
-| | Model x2 + x4 | 100 | 104 | 97 | 94 | 94 | 88 |
-| **All 36 scans** | **Operator** | 100 | 79 | 69 | 63 | 63 | **70** |
-| | **Model x2** | 100 | 66 | 62 | 57 | 52 | **48** |
-| | **Model x2 + x4** | 100 | 68 | 63 | 57 | 56 | **58** |
-
 - With both sets of masks, the crack is narrower in stage 6 than in stage 1 in
   **36 of 36 scans** (operator: 33 of 36), without the model ever being trained
   on krkCMd.
-- The series that heals most (CMd_0.28_2mths) and the one that barely changes
-  (CMd_0.28_20mths) are the same for the operator and for the model.
 - The model exaggerates the closing somewhat; the x2 + x4 masks stay closer to
   the operator (stage-by-stage correlation 0.83 vs 0.77 for x2).
+
+## Measuring the width
+
+The width is measured on the mask alone, at every point of the crack, without
+the operator's lines (`src/crackseg/width.py`):
+
+1. **Clean** the mask (remove small blobs).
+2. **Skeleton:** thin the mask to a 1-pixel centre line.
+3. **Local direction:** PCA of the skeleton points around each point gives the
+   crack direction; the normal is perpendicular to it.
+4. **Sub-pixel edges:** sample the mask along the normal every 0.25 px; the two
+   edges are where the profile crosses 0.5, and the width is the distance
+   between them.
+5. **Micrometres:** width in px × 3.96875 µm (krkCMd, 6,400 dpi).
+
+![Skeleton, normals and the width between the two edges](figures/readme/width_method.png)
+
+On synthetic cracks of known width (2–40 px, any angle, curved, tapered,
+branched) the mean error is **0.23 px**.
+
+**krkCMd test series** (5,304 points with a crack, x2 + x4 masks), error against
+the operator:
+
+| Method | Uses the operator's line | MAE (µm) | Median error (µm) | Cracks missed |
+|---|---|---|---|---|
+| Constant baseline (always 151 µm) | no | 137.6 | 107.2 | 0% |
+| **Ours, automatic** | **no** | **63.1** | **37.9** | **2.6%** |
+| Ours, on the operator's line | yes | 54.5 | 32.8 | 2.3% |
+| AEDwidth (krkCMd authors, analytic) | yes | 51.1 | 31.8 | 1.0% |
+| DLMwidth (krkCMd authors, CNN trained on krkCMd) | yes | 19.5 | 10.2 | 0.0% |
+
+The automatic width needs no reference line, so it works on any image; read on
+the operator's line, the same method comes close to the authors' analytic
+method.
+
+**Severity.** Each stretch of crack is graded by its local width with the
+material's thresholds (concrete: ≤ 0.3 mm minor, 0.3–0.6 mm moderate,
+> 0.6 mm severe; `configs/severity.yaml`). On the 216 krkCMd images the grade
+matches the one given by the operator's widest measurement in 62% of the
+images.
+
+![Severity by local width and width along the skeleton](figures/readme/width_severity_scan.jpg)
+
+The full system runs on any image: `scripts/run_pipeline.py` (mask, material,
+widths, severity, JSON report and figure).
 
 ## Extra: surface-material classifier
 
@@ -204,8 +228,8 @@ it only saw in asphalt. Details: `results/material/`, `results/krkcmd/material_s
 ## Repository layout
 
 ```
-src/crackseg/      reusable code: data, model wrapper, metrics, plots, krkcmd.py, material/
-scripts/           runnable steps: 01-05 model choice, m01-m04 classifier, k01-k07 krkCMd
+src/crackseg/      reusable code: data, model wrapper, metrics, plots, krkcmd.py, width.py, severity.py, material/
+scripts/           runnable steps: 01-05 model choice, m01-m04 classifier, k01-k07 krkCMd, run_pipeline.py
 configs/           paths and parameters (YAML)
 results/           metrics CSVs; predictions/ keeps only the final krkCMd masks
 figures/           figures for the report (krkCMd inspection figures NOT versioned)
@@ -223,7 +247,3 @@ conda activate crack-detection
 pip install --no-deps -e ../omnicrack30k   # official code, cloned next to this repo
 pip install -e .                           # this project (package crackseg)
 ```
-
-See the comments in `environment.yml` (GPU / PyTorch notes). The weights are not
-in git: the nnU-Net weights come from the official repo; the two final models
-are shared as `final_models/` (see its README).
