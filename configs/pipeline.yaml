@@ -1,0 +1,21 @@
+# End-to-end pipeline (scripts/run_pipeline.py): image -> mask -> width ->
+# material -> severity.
+
+model_dir: models/nnUNetTrainer__nnUNetPlans__2d
+model: fold_1                       # chosen in phase 1
+channel_order: rgb                  # same as configs/validation.yaml
+threshold: 0.5                      # crack probability -> crack
+
+# Material classifier (ResNet-18, final run). Set to null to skip it and
+# pass --material on the command line instead.
+material_checkpoint: models/material/finetune_gray/best.pt
+material_tile_fractions: [0.5, 0.25, 0.125]
+
+severity: configs/severity.yaml
+
+width:
+  min_area_px: 50          # blobs smaller than this are removed (at full size)
+  min_radius_px: 6
+  radius_factor: 1.5
+  max_half_width_px: 150
+  fill_unmeasured: true    # near ends/branches: width = inscribed circle diameter
