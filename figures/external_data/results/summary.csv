@@ -1,0 +1,12 @@
+image,material,material_conf,crack_pct,width_median,width_p95,width_max,unit
+CFD_001.jpg,asphalt,0.92,1.89,6.0454,15.0785,17.3524,px
+CFD_002.jpg,asphalt,0.962,4.75,7.9443,11.1803,12.562,px
+CFD_008-2.jpg,asphalt,0.979,1.4,4.3751,6.0559,7.2985,px
+CFD_008.jpg,asphalt,0.979,1.4,4.3751,6.0559,7.2985,px
+CFD_012-2.jpg,asphalt,0.99,3.63,5.2796,11.1591,13.2929,px
+CFD_012.jpg,asphalt,0.99,3.63,5.2796,11.1591,13.2929,px
+CFD_022.jpg,asphalt,0.941,3.77,10.0746,14.0001,15.1676,px
+CFD_024.jpg,asphalt,0.847,5.56,10.7594,17.0287,18.788,px
+Captura de pantalla 2026-12-04 a las 18.56.47.png,ceramic,1.0,1.28,3.623,4.3085,5.0276,px
+Ceramic_01.png,ceramic,1.0,0.69,3.5513,4.3322,4.5723,px
+Stone_001.png,masonry,0.643,3.17,8.0024,15.0688,16.5479,px
