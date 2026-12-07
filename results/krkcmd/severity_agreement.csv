@@ -1,0 +1,10 @@
+operator \ ours,split,minor,moderate,severe,none
+minor,calibration,47,23,4,7.0
+moderate,calibration,2,44,2,0.0
+severe,calibration,1,12,2,0.0
+minor,test,0,1,1,
+moderate,test,2,35,22,
+severe,test,0,5,6,
+minor,all,47,24,5,7.0
+moderate,all,4,79,24,0.0
+severe,all,1,17,8,0.0

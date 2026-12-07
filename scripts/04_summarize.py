@@ -88,9 +88,9 @@ def main():
     for metric in ALL_METRICS:
         by_mat = wide_table(summary, ["material", "overall"], metric,
                             material_order + ["macro_mean"])
-        by_mat.to_csv(out_dir / f"validation_{metric}_by_material.csv")
+        by_mat.to_csv(out_dir / f"{cfg['split']}_{metric}_by_material.csv")
         wide_table(summary, ["subset"], metric, subset_order).to_csv(
-            out_dir / f"validation_{metric}_by_subset.csv")
+            out_dir / f"{cfg['split']}_{metric}_by_subset.csv")
         if metric in MAIN_METRICS:
             print(f"\n{metric} (%) by material")
             print(by_mat.to_string())
